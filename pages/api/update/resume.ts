@@ -1,60 +1,25 @@
 import requireSession from '@/lib/require-session';
+import updateResumeSchema from '@/lib/update-resume-schema';
 import { prisma } from '@/utils/prisma';
-import type { NextApiRequest, NextApiResponse } from 'next';
-import { User } from 'types/types';
 
-const handler = async (
-  req: NextApiRequest,
-  res: NextApiResponse,
-  user: User
-) => {
-  const {
-    id,
-    name,
-    about,
-    email,
-    footer_text,
-    location,
-    profile_pic,
-    skillSet,
-    template,
-    socialLinks,
-    experience1Title,
-    experience1Description,
-    experience2Title,
-    experience2Description,
-    experience3Title,
-    experience3Description,
-    education1Title,
-    education1Description,
-  } = req.body;
+export default requireSession('POST', async (req, res, user) => {
+  const parsed = updateResumeSchema.safeParse(req.body);
+  if (!parsed.success) {
+    const { path, message } = parsed.error.issues[0];
+    res
+      .status(400)
+      .json({ status: 400, message: `${path.join('.')}: ${message}` });
+    return;
+  }
 
-  const resume = await prisma.resume.update({
-    where: {
-      id,
-    },
-    data: {
-      name,
-      about,
-      template,
-      socialLinks,
-      email,
-      footer_text,
-      location,
-      profile_pic,
-      skillSet,
-      experience1Title,
-      experience1Description,
-      experience2Title,
-      experience2Description,
-      experience3Title,
-      experience3Description,
-      education1Title,
-      education1Description,
-    },
+  const where = { id: String(req.body.id ?? ''), createdBy: user.id };
+  const { count } = await prisma.resume.updateMany({
+    where,
+    data: parsed.data,
   });
-
-  res.json(resume);
-};
-
-export default requireSession(handler);
+  if (count === 0) {
+    res.status(404).json({ status: 404, message: 'Resume not found' });
+    return;
+  }
+  res.json(await prisma.resume.findFirst({ where }));
+});

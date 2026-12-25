@@ -12,6 +12,7 @@ import {
 import { MdCheckCircle } from 'react-icons/md';
 import { Resume } from '@prisma/client';
 import { formatRelative } from 'date-fns';
+import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { FaDownload, FaEye } from 'react-icons/fa';
 import useSWR from 'swr';
@@ -20,7 +21,7 @@ const ResumePage = () => {
   const router = useRouter();
 
   const { data: resume } = useSWR<Resume>(
-    `/api/get/resume/?id=${router.query.id}`
+    router.isReady ? `/api/get/resume?id=${router.query.id}` : null,
   );
   return (
     <DashboardLayout
@@ -29,11 +30,21 @@ const ResumePage = () => {
       <Box>
         <Box my='5'>
           <ButtonGroup variant='solid' spacing='6'>
-            {/* todo */}
-            <Button colorScheme='blue' leftIcon={<FaDownload />}>
+            <Button
+              as={Link}
+              href={resume ? `/p/${resume.publicId}?download=1` : '#'}
+              isDisabled={!resume}
+              colorScheme='blue'
+              leftIcon={<FaDownload />}>
               Download resume
             </Button>
-            <Button leftIcon={<FaEye />}>View resume online</Button>
+            <Button
+              as={Link}
+              href={resume ? `/p/${resume.publicId}` : '#'}
+              isDisabled={!resume}
+              leftIcon={<FaEye />}>
+              View resume online
+            </Button>
           </ButtonGroup>
         </Box>
         <Heading fontWeight='bold' fontSize='2xl' my='5' mt='10'>

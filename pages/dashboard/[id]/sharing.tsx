@@ -4,7 +4,6 @@ import {
   Icon,
   SimpleGrid,
   Text,
-  toast,
   useColorModeValue,
   useToast,
 } from '@chakra-ui/react';
@@ -13,43 +12,45 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { FaLink, FaQrcode, FaRegFilePdf } from 'react-icons/fa';
 import useSWR from 'swr';
+import { getBaseUrl } from '@/lib/base-url';
 
 const Sharing = () => {
   const router = useRouter();
 
-  const { data, mutate } = useSWR<Resume>(
-    `/api/get/resume/?id=${router.query.id}`
+  const { data } = useSWR<Resume>(
+    router.isReady ? `/api/get/resume?id=${router.query.id}` : null,
   );
 
   const toast = useToast();
+  const cardBg = useColorModeValue('', 'gray.900');
 
   return (
     <DashboardLayout
       title='Sharing'
       description='Share your resume and let the world know about it'>
       <SimpleGrid columns={3} gap={5}>
-        <Link passHref href={`/qr/${data?.publicId}`}>
-          <Box
-            as='a'
-            bg={useColorModeValue('', 'gray.900')}
-            textAlign='center'
-            py='5'
-            rounded='lg'
-            shadow='lg'
-            _hover={{ shadow: '2xl' }}>
-            <Box>
-              <Icon as={FaQrcode} w='10' h='10' />
-            </Box>
-            <Text fontWeight='bold' fontSize='xl'>
-              Share with QR code
-            </Text>
+        <Box
+          as={Link}
+          href={data ? `/qr/${data.publicId}` : '#'}
+          bg={cardBg}
+          textAlign='center'
+          py='5'
+          rounded='lg'
+          shadow='lg'
+          _hover={{ shadow: '2xl' }}>
+          <Box>
+            <Icon as={FaQrcode} w='10' h='10' />
           </Box>
-        </Link>
+          <Text fontWeight='bold' fontSize='xl'>
+            Share with QR code
+          </Text>
+        </Box>
         <Box
           cursor='pointer'
           onClick={async () => {
+            if (!data) return;
             await window.navigator.clipboard.writeText(
-              `https://ultraresume.vercel.app/p/${data?.publicId}`
+              `${getBaseUrl()}/p/${data?.publicId}`,
             );
             toast({
               title: 'Successfully copied URL to clipboard',
@@ -57,7 +58,7 @@ const Sharing = () => {
             });
           }}
           textAlign='center'
-          bg={useColorModeValue('', 'gray.900')}
+          bg={cardBg}
           py='5'
           rounded='lg'
           shadow='lg'
@@ -69,23 +70,22 @@ const Sharing = () => {
             Share with link
           </Text>
         </Box>
-        <Link passHref href={`/p/${data?.publicId}`}>
-          <Box
-            as='a'
-            bg={useColorModeValue('', 'gray.900')}
-            textAlign='center'
-            py='5'
-            rounded='lg'
-            shadow='lg'
-            _hover={{ shadow: '2xl' }}>
-            <Box>
-              <Icon as={FaRegFilePdf} w='10' h='10' />
-            </Box>
-            <Text fontWeight='bold' fontSize='xl'>
-              Download PDF and share
-            </Text>
+        <Box
+          as={Link}
+          href={data ? `/p/${data.publicId}` : '#'}
+          bg={cardBg}
+          textAlign='center'
+          py='5'
+          rounded='lg'
+          shadow='lg'
+          _hover={{ shadow: '2xl' }}>
+          <Box>
+            <Icon as={FaRegFilePdf} w='10' h='10' />
           </Box>
-        </Link>
+          <Text fontWeight='bold' fontSize='xl'>
+            Download PDF and share
+          </Text>
+        </Box>
       </SimpleGrid>
     </DashboardLayout>
   );

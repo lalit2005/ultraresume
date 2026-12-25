@@ -8,6 +8,8 @@ const IndexPage = () => {
         <Heading as='h1' fontWeight='black' fontSize='5xl'>
           Build your resume like a{' '}
           <Text
+            as='span'
+            display='block'
             bgGradient='linear(to-t, #0061ff, #60efff)'
             bgClip='text'
             fontSize='6xl'

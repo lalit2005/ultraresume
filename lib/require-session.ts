@@ -1,20 +1,23 @@
-import { NextApiRequest, NextApiResponse } from 'next';
-import { getSession } from 'next-auth/react';
-import { ApiRoute } from '@/types';
+import type { NextApiHandler } from 'next';
+import { getServerSession } from 'next-auth/next';
+import { authOptions } from '@/lib/auth';
+import { ApiRoute, User } from '@/types';
 
-export default function requireSession(apiRoute: ApiRoute) {
-  return async function handler(req: NextApiRequest, res: NextApiResponse) {
-    const session = await getSession({ req });
-    const user = session?.user;
-    if (!session) {
-      res.status(401).json({
-        status: 401,
-        message: 'Unauthorized',
-      });
-      return null;
-    } else {
-      // @ts-ignore
-      return apiRoute(req, res, user);
+export default function requireSession(
+  method: 'GET' | 'POST',
+  apiRoute: ApiRoute,
+): NextApiHandler {
+  return async function handler(req, res) {
+    const session = await getServerSession(req, res, authOptions);
+    if (!session?.user) {
+      res.status(401).json({ status: 401, message: 'Unauthorized' });
+      return;
     }
+    if (req.method !== method) {
+      res.setHeader('Allow', method);
+      res.status(405).json({ status: 405, message: 'Method not allowed' });
+      return;
+    }
+    await apiRoute(req, res, session.user as User);
   };
 }

@@ -1,76 +1,30 @@
-import { GetStaticPaths, GetStaticProps, InferGetStaticPropsType } from 'next';
-import { prisma } from '@/utils/prisma';
-import Default from '@/components/templates/Default';
-import {
-  Box,
-  Button,
-  ButtonGroup,
-  Heading,
-  useColorMode,
-} from '@chakra-ui/react';
-import { FaFilePdf, FaQrcode } from 'react-icons/fa';
-import Script from 'next/script';
-import { useState } from 'react';
-import QrCode from '@/components/QRCode';
-import { useRouter } from 'next/router';
-import Link from 'next/link';
+import { getPublicResumeProps, PublicResume } from '@/lib/get-public-resume';
+import { useLightMode } from '@/lib/use-light-mode';
+import { Box, Heading } from '@chakra-ui/react';
+import type { GetStaticPaths } from 'next';
+import dynamic from 'next/dynamic';
 
-const Page: React.FC<InferGetStaticPropsType<typeof getStaticProps>> = (
-  props
-) => {
-  const [img, setImg] = useState(true);
-  const { colorMode, toggleColorMode } = useColorMode();
+// The QR library needs the DOM
+const QrCode = dynamic(() => import('@/components/QRCode'), { ssr: false });
 
-  if (colorMode === 'dark') {
-    toggleColorMode();
-  }
-
-  const router = useRouter();
+const Page = ({ name, publicId, profile_pic }: PublicResume) => {
+  useLightMode();
 
   return (
-    <div>
-      <Script
-        src='https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js'
-        strategy='lazyOnload'
-      />
-
-      <Box maxW='80' mx='auto' text-center>
-        <Heading fontSize='4xl' mt='20' fontWeight='black'>
-          {props.name}
-        </Heading>
-        <QrCode
-          image={props.profile_pic}
-          link={`https://ultraresume.vercel.app/p/${router.query.id}`}
-        />
-      </Box>
-    </div>
+    <Box maxW='80' mx='auto'>
+      <Heading fontSize='4xl' mt='20' fontWeight='black'>
+        {name}
+      </Heading>
+      <QrCode image={profile_pic} path={`/p/${publicId}`} />
+    </Box>
   );
 };
 
 export default Page;
 
-export const getStaticProps: GetStaticProps = async ({ params }) => {
-  const resume = await prisma.resume.findUnique({
-    where: {
-      publicId: params.id as string,
-    },
-  });
+export const getStaticProps = getPublicResumeProps;
 
-  console.log({ ...resume });
-
-  return {
-    props: {
-      ...resume,
-      createdAt: resume.createdAt.toString(),
-      updatedAt: resume.updatedAt.toString(),
-    },
-    revalidate: 10,
-  };
-};
-
-export const getStaticPaths: GetStaticPaths = () => {
-  return {
-    paths: [],
-    fallback: true,
-  };
-};
+export const getStaticPaths: GetStaticPaths = () => ({
+  paths: [],
+  fallback: 'blocking',
+});

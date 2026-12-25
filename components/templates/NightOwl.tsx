@@ -12,20 +12,9 @@ import {
   Text,
   useColorModeValue,
 } from '@chakra-ui/react';
-import {
-  FaBrain,
-  FaGithub,
-  FaLink,
-  FaLinkedin,
-  FaToolbox,
-  FaTwitter,
-  FaUser,
-} from 'react-icons/fa';
-import {
-  HiOutlineGlobeAlt,
-  HiOutlineLocationMarker,
-  HiOutlineMail,
-} from 'react-icons/hi';
+import { FaBrain, FaLink, FaToolbox, FaUser } from 'react-icons/fa';
+import { HiOutlineLocationMarker, HiOutlineMail } from 'react-icons/hi';
+import type { PropsWithChildren } from 'react';
 import Markdown from '../Markdown';
 
 const NightOwl: React.FC<{
@@ -75,9 +64,8 @@ const NightOwl: React.FC<{
       rounded='lg'
       border='1px'
       borderColor={useColorModeValue('gray.100', 'gray.600')}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
       <Flex alignItems='center'>
-        {img && (
+        {img && pfp && (
           <Image
             shadow='lg'
             src={pfp}
@@ -121,11 +109,14 @@ const NightOwl: React.FC<{
           <Subheading>CONTACT ME</Subheading>
           <Box mt='10'>
             <SimpleGrid columns={2} gap={3} mt={3}>
-              {socialLinks?.split(',').map((link) => (
-                <Box key={link}>
-                  <Icon mb='-1' h={5} w={5} mr='1' as={FaLink} /> {link}
-                </Box>
-              ))}
+              {socialLinks
+                ?.split(',')
+                .filter((link) => link.trim())
+                .map((link) => (
+                  <Box key={link}>
+                    <Icon mb='-1' h={5} w={5} mr='1' as={FaLink} /> {link}
+                  </Box>
+                ))}
             </SimpleGrid>
           </Box>
         </Box>
@@ -142,7 +133,7 @@ const NightOwl: React.FC<{
         </Subheading>
         <SimpleGrid columns={2} gap={3} mt={3}>
           {skills?.split(',').map((skill, index) => (
-            <Box px='5' py='3' rounded='lg' bg='blue.200' key='index' as='p'>
+            <Box px='5' py='3' rounded='lg' bg='blue.200' key={index}>
               <Text fontWeight='bold'>&bull; {skill.toUpperCase()}</Text>
             </Box>
           ))}
@@ -198,7 +189,7 @@ const NightOwl: React.FC<{
 
 export default NightOwl;
 
-const Subheading: React.FC = (props) => {
+const Subheading = (props: PropsWithChildren) => {
   return (
     <Heading
       // todo

@@ -3,13 +3,13 @@ import { NextApiRequest, NextApiResponse } from 'next/types';
 export type ApiRoute = (
   req: NextApiRequest,
   res: NextApiResponse,
-  data: User
+  data: User,
 ) => Promise<void>;
 
 export interface User {
-  name?: string;
-  email?: string;
-  image?: string;
+  name?: string | null;
+  email?: string | null;
+  image?: string | null;
   id: string;
 }
 

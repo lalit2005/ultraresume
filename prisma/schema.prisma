@@ -1,12 +1,13 @@
 generator client {
-  provider        = "prisma-client-js"
-  previewFeatures = ["referentialIntegrity"]
+  provider   = "prisma-client-js"
+  engineType = "client"
 }
 
+// The real connection comes from TURSO_DATABASE_URL through the libSQL driver
+// adapter (see utils/prisma.ts); this url is only a placeholder for the CLI.
 datasource db {
-  provider             = "mysql"
-  url                  = env("DATABASE_URL")
-  referentialIntegrity = "prisma"
+  provider = "sqlite"
+  url      = "file:./local.db"
 }
 
 model Account {
@@ -15,13 +16,13 @@ model Account {
   type                     String
   provider                 String
   providerAccountId        String
-  refresh_token            String? @db.Text
+  refresh_token            String?
   refresh_token_expires_in Int?
-  access_token             String? @db.Text
+  access_token             String?
   expires_at               Int?
   token_type               String?
   scope                    String?
-  id_token                 String? @db.Text
+  id_token                 String?
   session_state            String?
   oauth_token_secret       String?
   oauth_token              String?
@@ -29,6 +30,7 @@ model Account {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([provider, providerAccountId])
+  @@index([userId])
 }
 
 model Session {
@@ -37,6 +39,8 @@ model Session {
   userId       String
   expires      DateTime
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 model User {
@@ -66,23 +70,25 @@ model Resume {
   publicId    String   @unique
   name        String
   email       String
-  skillSet    String?  @db.LongText
-  about       String?  @db.LongText
-  description String   @db.LongText
-  profile_pic String?  @db.LongText
-  footer_text String?  @db.LongText
-  location    String?  @db.LongText
+  skillSet    String? 
+  about       String? 
+  description String  
+  profile_pic String? 
+  footer_text String? 
+  location    String? 
   template    String
   inShowcase  Boolean  @default(false)
 
-  socialLinks String? @db.LongText
+  socialLinks String?
 
-  experience1Title       String? @db.LongText
-  experience1Description String? @db.LongText
-  experience2Title       String? @db.LongText
-  experience2Description String? @db.LongText
-  experience3Title       String? @db.LongText
-  experience3Description String? @db.LongText
-  education1Title        String? @db.LongText
-  education1Description  String? @db.LongText
+  experience1Title       String?
+  experience1Description String?
+  experience2Title       String?
+  experience2Description String?
+  experience3Title       String?
+  experience3Description String?
+  education1Title        String?
+  education1Description  String?
+
+  @@index([createdBy])
 }

@@ -1,5 +1,5 @@
+/** @type {import('next').NextConfig} */
 module.exports = {
-  typescript: {
-    ignoreBuildErrors: true,
-  },
+  reactStrictMode: true,
+  serverExternalPackages: ['@libsql/client', '@prisma/adapter-libsql'],
 };

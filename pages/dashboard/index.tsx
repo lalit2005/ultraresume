@@ -11,7 +11,6 @@ import {
   FormControl,
   FormLabel,
   FormErrorMessage,
-  FormHelperText,
   TableContainer,
   Tbody,
   Td,
@@ -21,7 +20,6 @@ import {
   Tr,
   useColorModeValue,
   useDisclosure,
-  toast,
   useToast,
 } from '@chakra-ui/react';
 import {
@@ -34,40 +32,38 @@ import {
   ModalCloseButton,
 } from '@chakra-ui/react';
 import { Resume } from '@prisma/client';
-import Link from 'next/link';
 import { FaPlusSquare } from 'react-icons/fa';
 import useSWR from 'swr';
 import { useForm } from 'react-hook-form';
 import { NewResumeSchema } from '@/types';
-import { DevTool } from '@hookform/devtools';
 import { zodResolver } from '@hookform/resolvers/zod';
 import axios from 'axios';
 import { formatRelative } from 'date-fns';
-import { usePrefetch } from 'use-link-prefetch';
+import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/router';
 import Empty from '@/components/Empty';
 
 const Dashboard = () => {
-  const { data, mutate } = useSWR<Resume[]>('/api/get/all-resumes');
+  const { status } = useSession();
+  const { data, mutate } = useSWR<Resume[]>(
+    status === 'authenticated' ? '/api/get/all-resumes' : null,
+  );
   const { isOpen, onOpen, onClose } = useDisclosure();
 
-  // const allLinks = data && data.map((r) => `/dashboard/${r.id}`);
-  // const router = data && usePrefetch(allLinks);
   const router = useRouter();
   const {
     handleSubmit,
     register,
-    control,
     formState: { errors, isSubmitting },
   } = useForm<NewResumeSchema>({
     resolver: zodResolver(newResumeSchema),
   });
 
   const toast = useToast();
+  const rowHoverBg = useColorModeValue('gray.100', 'gray.700');
 
   return (
     <ProtectedRoute>
-      <DevTool control={control} />
       <Box>
         <Nav />
         <DarkModeSwitch />
@@ -99,37 +95,35 @@ const Dashboard = () => {
                 </Thead>
                 <Tbody>
                   {data && data.length == 0 && (
-                    <>
-                      <Box mt='10'>
-                        <Empty minimizeFactor={5} />
-                      </Box>
-                      <Box>
+                    <Tr>
+                      <Td colSpan={3}>
+                        <Box mt='10' mb='4'>
+                          <Empty minimizeFactor={5} />
+                        </Box>
                         You haven&apos;t created any resumes yet! Create one
                         from above button
-                      </Box>
-                    </>
+                      </Td>
+                    </Tr>
                   )}
                   {data &&
                     data.length > 0 &&
                     data?.map((resume) => {
-                      router.prefetch(`/dashboard/${resume.id}/overview`);
                       return (
-                        // eslint-disable-next-line react/jsx-key
                         <Tr
+                          key={resume.id}
                           cursor='pointer'
                           onClick={() => {
                             router.push(`/dashboard/${resume.id}/overview`);
                           }}
                           _hover={{
-                            // eslint-disable-next-line react-hooks/rules-of-hooks
-                            bgColor: useColorModeValue('gray.100', 'gray.700'),
+                            bgColor: rowHoverBg,
                           }}>
                           <Td>{resume.name}</Td>
                           <Td>{resume.description}</Td>
                           <Td>
                             {formatRelative(
                               new Date(resume.updatedAt),
-                              new Date()
+                              new Date(),
                             ).replace(/^./, (str) => str.toUpperCase())}
                           </Td>
                         </Tr>
@@ -148,40 +142,44 @@ const Dashboard = () => {
           <ModalCloseButton />
           <ModalBody>
             <form
-              onSubmit={handleSubmit((newData) => {
-                const req = axios
-                  .post('/api/create/resume', newData)
-                  .then(({ data: newData }: { data: Resume }) => {
-                    router.push(`/dashboard/${newData?.id}/overview`);
-                    toast({
-                      title: 'Your resume is created now 🎉',
-                      description:
-                        'You can just edit the pre generated resume according to your needs. You can choose a diff theme too!',
-                      status: 'success',
-                    });
-                    mutate([newData, ...data]);
+              onSubmit={handleSubmit(async (values) => {
+                try {
+                  const { data: resume } = await axios.post<Resume>(
+                    '/api/create/resume',
+                    values,
+                  );
+                  mutate([resume, ...(data ?? [])], { revalidate: false });
+                  router.push(`/dashboard/${resume.id}/overview`);
+                  toast({
+                    title: 'Your resume is created now 🎉',
+                    description:
+                      'You can just edit the pre generated resume according to your needs. You can choose a diff theme too!',
+                    status: 'success',
                   });
+                } catch {
+                  toast({ title: 'Could not create resume', status: 'error' });
+                }
               })}>
-              <FormControl>
+              <FormControl isInvalid={!!errors.name}>
                 <FormLabel htmlFor='name'>Name of the resume</FormLabel>
                 <Input id='name' type='text' {...register('name')} />
-
-                <FormLabel mt='4' htmlFor='desc'>
-                  Description
-                </FormLabel>
-                <Input id='desc' type='text' {...register('description')} />
-                <ModalFooter my='5'>
-                  <Button colorScheme='blue' mr={3} onClick={onClose}>
-                    Close
-                  </Button>
-                  <Button
-                    isLoading={isSubmitting}
-                    type='submit'
-                    variant='ghost'>
-                    Create {'->'}
-                  </Button>
-                </ModalFooter>
+                <FormErrorMessage>{errors.name?.message}</FormErrorMessage>
               </FormControl>
+              <FormControl mt='4' isInvalid={!!errors.description}>
+                <FormLabel htmlFor='desc'>Description</FormLabel>
+                <Input id='desc' type='text' {...register('description')} />
+                <FormErrorMessage>
+                  {errors.description?.message}
+                </FormErrorMessage>
+              </FormControl>
+              <ModalFooter my='5'>
+                <Button colorScheme='blue' mr={3} onClick={onClose}>
+                  Close
+                </Button>
+                <Button isLoading={isSubmitting} type='submit' variant='ghost'>
+                  Create {'->'}
+                </Button>
+              </ModalFooter>
             </form>
           </ModalBody>
         </ModalContent>

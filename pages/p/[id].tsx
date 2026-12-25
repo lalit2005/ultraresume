@@ -1,30 +1,58 @@
-import { GetStaticPaths, GetStaticProps, InferGetStaticPropsType } from 'next';
-import { prisma } from '@/utils/prisma';
-import Default from '@/components/templates/Default';
-import { Box, Button, ButtonGroup, useColorMode } from '@chakra-ui/react';
-import { FaFilePdf, FaQrcode } from 'react-icons/fa';
-import Script from 'next/script';
-import { useState } from 'react';
+import PublicResume from '@/components/PublicResume';
+import {
+  getPublicResumeProps,
+  PublicResume as Resume,
+} from '@/lib/get-public-resume';
+import { useLightMode } from '@/lib/use-light-mode';
+import { Box, Button, ButtonGroup, useToast } from '@chakra-ui/react';
+import type { GetStaticPaths } from 'next';
+import Head from 'next/head';
 import Link from 'next/link';
-import NightOwl from '@/components/templates/NightOwl';
+import { useRouter } from 'next/router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { FaFilePdf, FaQrcode } from 'react-icons/fa';
 
-const Page: React.FC<InferGetStaticPropsType<typeof getStaticProps>> = (
-  props
-) => {
-  const [img, setImg] = useState(true);
+const Page = (resume: Resume) => {
+  useLightMode();
+  const router = useRouter();
+  const toast = useToast();
+  const resumeRef = useRef<HTMLDivElement>(null);
+  const autoDownloaded = useRef(false);
+  const [isDownloading, setIsDownloading] = useState(false);
 
-  const { colorMode, toggleColorMode } = useColorMode();
+  const downloadPdf = useCallback(async () => {
+    setIsDownloading(true);
+    try {
+      const html2pdf = (await import('html2pdf.js')).default;
+      await html2pdf()
+        .set({
+          margin: [20, 10],
+          filename: `${resume.name}-Resume.pdf`,
+          html2canvas: { useCORS: true },
+        })
+        .from(resumeRef.current!)
+        .save();
+    } catch (error) {
+      console.error(error);
+      toast({ title: 'Could not create the PDF', status: 'error' });
+    } finally {
+      setIsDownloading(false);
+    }
+  }, [resume.name, toast]);
 
-  if (colorMode === 'dark') {
-    toggleColorMode();
-  }
+  // "Download resume" in the dashboard links here with ?download=1
+  useEffect(() => {
+    if (router.query.download !== '1' || autoDownloaded.current) return;
+    autoDownloaded.current = true;
+    downloadPdf();
+  }, [router.query.download, downloadPdf]);
 
   return (
     <div>
-      <Script
-        src='https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js'
-        strategy='lazyOnload'
-      />
+      <Head>
+        <title>{`${resume.name} - Resume`}</title>
+        <meta name='description' content={resume.description} key='desc' />
+      </Head>
       <Box maxW='4xl' mx='auto' mt='16'>
         <ButtonGroup>
           <Button
@@ -33,73 +61,23 @@ const Page: React.FC<InferGetStaticPropsType<typeof getStaticProps>> = (
             my='10'
             size='sm'
             leftIcon={<FaFilePdf />}
-            onClick={() => {
-              setImg(false);
-              window
-                // @ts-ignore
-                ?.html2pdf(document?.querySelector('.resume'), {
-                  margin: [20, 10],
-                  filename: `${props.name}-Resume.pdf`,
-                  useCORS: true,
-                });
-            }}>
+            isLoading={isDownloading}
+            onClick={downloadPdf}>
             Download as PDF
           </Button>
-          <Link passHref href={`/qr/${props.publicId}`}>
-            <Button
-              as='a'
-              cursor='pointer'
-              shadow='md'
-              colorScheme='twitter'
-              my='10'
-              size='sm'
-              leftIcon={<FaQrcode />}>
-              View QR Code
-            </Button>
-          </Link>
+          <Button
+            as={Link}
+            href={`/qr/${resume.publicId}`}
+            shadow='md'
+            colorScheme='twitter'
+            my='10'
+            size='sm'
+            leftIcon={<FaQrcode />}>
+            View QR Code
+          </Button>
         </ButtonGroup>
-        <Box userSelect='none' className='resume'>
-          {props.template === 'night-owl' ? (
-            <NightOwl
-              name={props.name}
-              email={props.email}
-							socialLinks={props.socialLinks}
-              about={props.about}
-              location={props.loc}
-              description={props.description}
-              footerText={props.footer}
-              pfp={props.pic}
-              skills={props.skillSet}
-              experience1Title={props.experience1Title}
-              experience2Title={props.experience2Title}
-              experience3Title={props.experience3Title}
-              experience1Description={props.experience1Description}
-              experience2Description={props.experience2Description}
-              experience3Description={props.experience3Description}
-              education1Title={props.education1Title}
-              education1Description={props.education1Description}
-            />
-          ) : (
-            <Default
-              name={props.name}
-              email={props.email}
-              socialLinks={props.socialLinks}
-              about={props.about}
-              location={props.loc}
-              description={props.description}
-              footerText={props.footer}
-              pfp={props.pic}
-              skills={props.skillSet}
-              experience1Title={props.experience1Title}
-              experience2Title={props.experience2Title}
-              experience3Title={props.experience3Title}
-              experience1Description={props.experience1Description}
-              experience2Description={props.experience2Description}
-              experience3Description={props.experience3Description}
-              education1Title={props.education1Title}
-              education1Description={props.education1Description}
-            />
-          )}
+        <Box ref={resumeRef} userSelect='none' className='resume'>
+          <PublicResume resume={resume} />
         </Box>
       </Box>
     </div>
@@ -108,28 +86,9 @@ const Page: React.FC<InferGetStaticPropsType<typeof getStaticProps>> = (
 
 export default Page;
 
-export const getStaticProps: GetStaticProps = async ({ params }) => {
-  const resume = await prisma.resume.findUnique({
-    where: {
-      publicId: params.id as string,
-    },
-  });
+export const getStaticProps = getPublicResumeProps;
 
-  console.log({ ...resume });
-
-  return {
-    props: {
-      ...resume,
-      createdAt: resume.createdAt.toString(),
-      updatedAt: resume.updatedAt.toString(),
-    },
-    revalidate: 10,
-  };
-};
-
-export const getStaticPaths: GetStaticPaths = () => {
-  return {
-    paths: [],
-    fallback: true,
-  };
-};
+export const getStaticPaths: GetStaticPaths = () => ({
+  paths: [],
+  fallback: 'blocking',
+});

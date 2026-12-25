@@ -1,11 +1,19 @@
 import { PrismaClient } from '@prisma/client';
+import { PrismaLibSQL } from '@prisma/adapter-libsql';
 
 declare global {
-  // allow global `var` declarations
-  // eslint-disable-next-line no-var
+   
   var prisma: PrismaClient | undefined;
 }
 
-export const prisma = global.prisma || new PrismaClient();
+const createPrisma = () =>
+  new PrismaClient({
+    adapter: new PrismaLibSQL({
+      url: process.env.TURSO_DATABASE_URL || 'file:./local.db',
+      authToken: process.env.TURSO_AUTH_TOKEN,
+    }),
+  });
+
+export const prisma = global.prisma || createPrisma();
 
 if (process.env.NODE_ENV !== 'production') global.prisma = prisma;

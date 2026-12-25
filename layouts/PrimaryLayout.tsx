@@ -1,7 +1,8 @@
 import Nav from '@/components/Nav';
 import { Box } from '@chakra-ui/react';
+import type { PropsWithChildren } from 'react';
 
-const PrimaryLayout: React.FC = (props) => {
+const PrimaryLayout = (props: PropsWithChildren) => {
   return (
     <Box>
       <Nav />

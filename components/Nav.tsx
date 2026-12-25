@@ -4,7 +4,7 @@ import { useSession } from 'next-auth/react';
 import ProfileDropdown from './ProfileDropdown';
 
 const Nav = () => {
-  const { data, status } = useSession();
+  const { status } = useSession();
 
   return (
     <Flex as='nav' w='100vw' justifyContent='space-between' px='16' py='5'>
@@ -20,16 +20,22 @@ const Nav = () => {
           <ProfileDropdown />
         ) : (
           <>
-            <Link passHref href='/login'>
-              <Button as='a' colorScheme='cyan' variant='outline' mx='3'>
-                Login
-              </Button>
-            </Link>
-            <Link passHref href='/signup'>
-              <Button as='a' colorScheme='blue' variant='solid' mx='3'>
-                <a>Sign up</a>
-              </Button>
-            </Link>
+            <Button
+              as={Link}
+              href='/login'
+              colorScheme='cyan'
+              variant='outline'
+              mx='3'>
+              Login
+            </Button>
+            <Button
+              as={Link}
+              href='/signup'
+              colorScheme='blue'
+              variant='solid'
+              mx='3'>
+              Sign up
+            </Button>
           </>
         )}
       </Flex>

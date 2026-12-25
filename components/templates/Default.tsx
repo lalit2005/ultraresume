@@ -2,8 +2,6 @@ import {
   Badge,
   Box,
   Divider,
-  Grid,
-  GridItem,
   Heading,
   Icon,
   Image,
@@ -11,12 +9,9 @@ import {
   Text,
   useColorModeValue,
 } from '@chakra-ui/react';
-import { FaGithub, FaLink, FaLinkedin, FaTwitter } from 'react-icons/fa';
-import {
-  HiOutlineGlobeAlt,
-  HiOutlineLocationMarker,
-  HiOutlineMail,
-} from 'react-icons/hi';
+import { FaLink } from 'react-icons/fa';
+import { HiOutlineLocationMarker, HiOutlineMail } from 'react-icons/hi';
+import type { PropsWithChildren } from 'react';
 import Markdown from '../Markdown';
 
 const Default: React.FC<{
@@ -64,8 +59,7 @@ const Default: React.FC<{
       rounded='lg'
       border='1px'
       borderColor={useColorModeValue('gray.100', 'gray.600')}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      {img && (
+      {img && pfp && (
         <Image
           shadow='lg'
           src={pfp}
@@ -104,11 +98,14 @@ const Default: React.FC<{
         </Box>
         <Box mt='10'>
           <SimpleGrid columns={2} gap='3'>
-            {socialLinks?.split(',').map((link) => (
-              <Box key={link}>
-                <Icon mb='-1' h={5} w={5} mr='1' as={FaLink} /> {link}
-              </Box>
-            ))}
+            {socialLinks
+              ?.split(',')
+              .filter((link) => link.trim())
+              .map((link) => (
+                <Box key={link}>
+                  <Icon mb='-1' h={5} w={5} mr='1' as={FaLink} /> {link}
+                </Box>
+              ))}
           </SimpleGrid>
         </Box>
         <Box mt='10'>
@@ -166,7 +163,7 @@ const Default: React.FC<{
 
 export default Default;
 
-const Subheading: React.FC = (props) => {
+const Subheading = (props: PropsWithChildren) => {
   return (
     <Heading
       // todo

@@ -1,10 +1,11 @@
+import type { GetServerSideProps } from 'next';
+import SignInButtons, { EnabledProvider } from '@/components/SignInButtons';
 import PrimaryLayout from '@/layouts/PrimaryLayout';
+import { enabledProviders } from '@/lib/auth';
 import { RedirectToDashboard } from '@/lib/redirect';
-import { Box, Button, Heading, Text } from '@chakra-ui/react';
-import { signIn } from 'next-auth/react';
-import { FaGoogle } from 'react-icons/fa';
+import { Box, Heading } from '@chakra-ui/react';
 
-const SignupPage = () => {
+const LoginPage = ({ providers }: { providers: EnabledProvider[] }) => {
   return (
     <PrimaryLayout>
       <RedirectToDashboard />
@@ -12,18 +13,14 @@ const SignupPage = () => {
         <Heading fontWeight='black' as='h1'>
           Welcome back 👋
         </Heading>
-        <Box
-          onClick={() => {
-            signIn('google');
-          }}
-          mt='10'>
-          <Button colorScheme='red' leftIcon={<FaGoogle />}>
-            Continue with Google
-          </Button>
-        </Box>
+        <SignInButtons providers={providers} label='Continue' />
       </Box>
     </PrimaryLayout>
   );
 };
 
-export default SignupPage;
+export default LoginPage;
+
+export const getServerSideProps: GetServerSideProps = async () => ({
+  props: { providers: enabledProviders },
+});

@@ -33,3 +33,10 @@ yarn-error.log*
 
 # vercel
 .vercel
+
+# local database
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.tsbuildinfo

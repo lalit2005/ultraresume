@@ -8,8 +8,6 @@ import {
   Tooltip,
   useColorModeValue,
 } from '@chakra-ui/react';
-import Link from 'next/link';
-
 import { Avatar, Text } from '@chakra-ui/react';
 import { signOut, useSession } from 'next-auth/react';
 
@@ -21,7 +19,7 @@ const ProfileDropdown = () => {
     <div>
       <Menu>
         <Tooltip label={user?.name}>
-          <MenuButton as='button'>
+          <MenuButton>
             <Avatar size='sm' name={user?.name} src={user?.image} />
           </MenuButton>
         </Tooltip>
@@ -37,24 +35,19 @@ const ProfileDropdown = () => {
               </Text>
             </Box>
           </MenuItem>
-          <Link passHref href='/showcase'>
-            <MenuItem as='a'>Showcase</MenuItem>
-          </Link>
-          <MenuItem>
-            <a
-              href='http://github.com/lalit2005/ultraresume'
-              target='_blank'
-              rel='noopener noreferrer'>
-              View on GitHub
-            </a>
+          <MenuItem
+            as='a'
+            href='https://github.com/lalit2005/ultraresume'
+            target='_blank'
+            rel='noopener noreferrer'>
+            View on GitHub
           </MenuItem>
-          <MenuItem>
-            <a
-              href='http://twitter.com/lalitcodes'
-              target='_blank'
-              rel='noopener noreferrer'>
-              Made by Lalit
-            </a>
+          <MenuItem
+            as='a'
+            href='https://twitter.com/lalitcodes'
+            target='_blank'
+            rel='noopener noreferrer'>
+            Made by Lalit
           </MenuItem>
           <MenuDivider />
           <MenuItem

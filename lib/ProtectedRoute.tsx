@@ -1,18 +1,16 @@
 import { useSession } from 'next-auth/react';
-import { usePrefetch } from 'use-link-prefetch';
+import { useRouter } from 'next/router';
+import { PropsWithChildren, useEffect } from 'react';
 
-const ProtectedRoute: React.FC = (props) => {
+const ProtectedRoute = ({ children }: PropsWithChildren) => {
   const { status } = useSession();
+  const router = useRouter();
 
-  const router = usePrefetch(['/login']);
+  useEffect(() => {
+    if (status === 'unauthenticated') router.replace('/login');
+  }, [status, router]);
 
-  if (status === 'unauthenticated') {
-    router.push(`/login/?redirectTo=${router.pathname}`);
-  } else if (status === 'authenticated') {
-    return <>{props.children}</>;
-  }
-
-  return null;
+  return status === 'authenticated' ? <>{children}</> : null;
 };
 
 export default ProtectedRoute;

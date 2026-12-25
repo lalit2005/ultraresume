@@ -1,23 +1,19 @@
 import DashboardLayout from '@/layouts/DashboardLayout';
 import {
   Heading,
-  Text,
   Box,
   Button,
-  Divider,
   useDisclosure,
+  useToast,
 } from '@chakra-ui/react';
 import { Resume } from '@prisma/client';
-import Link from 'next/link';
 import { useRouter } from 'next/router';
 import useSWR from 'swr';
-import { Checkbox, CheckboxGroup } from '@chakra-ui/react';
 import {
   Modal,
   ModalOverlay,
   ModalContent,
   ModalHeader,
-  ModalFooter,
   ModalBody,
   ModalCloseButton,
 } from '@chakra-ui/react';
@@ -27,10 +23,11 @@ import { useState } from 'react';
 const Settings = () => {
   const router = useRouter();
 
-  const { data, mutate } = useSWR<Resume>(
-    `/api/get/resume/?id=${router.query.id}`
+  const { data } = useSWR<Resume>(
+    router.isReady ? `/api/get/resume?id=${router.query.id}` : null,
   );
 
+  const toast = useToast();
   const [isLoading, setIsLoading] = useState(false);
 
   const { isOpen, onOpen, onClose } = useDisclosure();
@@ -39,20 +36,6 @@ const Settings = () => {
     <DashboardLayout
       title='Settings'
       description={`Settings for ${data?.name} resume`}>
-      <Box mb='5'>
-        <Heading fontSize='lg' fontWeight='bold'>
-          Display {data?.name} in{' '}
-          <Link passHref href={`/showcase`}>
-            <Text as='a' color='twitter.500'>
-              Showcase
-            </Text>
-          </Link>
-        </Heading>
-        <Checkbox mt='5'>
-          Yes, I would like to have my resume in showcase
-        </Checkbox>
-      </Box>
-      <Divider />
       <Box mt='5'>
         <Heading fontSize='lg' fontWeight='bold' color='red.500'>
           Danger Zone
@@ -76,8 +59,13 @@ const Settings = () => {
                   setIsLoading(true);
                   axios
                     .post(`/api/delete/resume`, { id: data?.id })
-                    .then(() => {
-                      router.push('/dashboard');
+                    .then(() => router.push('/dashboard'))
+                    .catch(() => {
+                      setIsLoading(false);
+                      toast({
+                        title: 'Could not delete resume',
+                        status: 'error',
+                      });
                     });
                 }}
                 colorScheme='red'

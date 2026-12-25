@@ -1,105 +1,60 @@
-import QRCodeStyling from '@solana/qr-code-styling';
-import { useEffect, useRef, useState } from 'react';
 import {
+  Box,
+  Button,
   Menu,
   MenuButton,
-  MenuList,
   MenuItem,
-  MenuItemOption,
-  MenuGroup,
-  MenuOptionGroup,
-  MenuDivider,
-  Button,
-  Box,
+  MenuList,
 } from '@chakra-ui/react';
+import QRCodeStyling from '@solana/qr-code-styling';
+import { useEffect, useRef, useState } from 'react';
 import { HiOutlineChevronDown } from 'react-icons/hi';
+import { getBaseUrl } from '@/lib/base-url';
 
-const QRCode: React.FC<{ image: string; link: string }> = ({ image, link }) => {
-  const qrCode = new QRCodeStyling({
-    width: 300,
-    height: 300,
-    image,
-    dotsOptions: {
-      color: 'black',
-      type: 'rounded',
-    },
-    imageOptions: {
-      crossOrigin: 'anonymous',
-      margin: 20,
-    },
-  });
+const extensions = ['png', 'jpeg', 'webp'] as const;
 
-  const [url, setUrl] = useState(link);
-  const [fileExt, setFileExt] = useState('png');
-  const ref = useRef(null);
+const QRCode = ({ image, path }: { image?: string | null; path: string }) => {
+  const container = useRef<HTMLDivElement>(null);
+  const qrCode = useRef<QRCodeStyling | null>(null);
+  const [fileExt, setFileExt] = useState<(typeof extensions)[number]>('png');
 
   useEffect(() => {
-    qrCode.append(ref.current);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  useEffect(() => {
-    qrCode.update({
-      data: url,
+    const element = container.current;
+    qrCode.current = new QRCodeStyling({
+      width: 300,
+      height: 300,
+      data: `${getBaseUrl()}${path}`,
+      image: image || undefined,
+      dotsOptions: { color: 'black', type: 'rounded' },
+      imageOptions: { crossOrigin: 'anonymous', margin: 20 },
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [url]);
-
-  const onUrlChange = (event) => {
-    event.preventDefault();
-    setUrl(event.target.value);
-  };
-
-  const onExtensionChange = (event) => {
-    setFileExt(event.target.value);
-  };
-
-  const onDownloadClick = () => {
-    qrCode.download({
-      // @ts-ignore
-      extension: fileExt,
-    });
-  };
+    qrCode.current.append(element!);
+    return () => element?.replaceChildren();
+  }, [image, path]);
 
   return (
     <Box>
-      {/* <div>
-        <select onChange={onExtensionChange} value={fileExt}>
-          <option value='png'>PNG</option>
-          <option value='jpeg'>JPEG</option>
-          <option value='webp'>WEBP</option>
-        </select>
-        <button onClick={onDownloadClick}>Download</button>
-      </div> */}
-      <Box ref={ref} mb='5' mt='24' />
+      <Box ref={container} mb='5' mt='24' />
       <Menu>
-        <MenuButton>
-          <Button
-            // @ts-ignore
-            rightIcon={<HiOutlineChevronDown />}
-            size='sm'
-            bgColor='twitter.500'
-            color='white'>
-            {fileExt}
-          </Button>
+        <MenuButton
+          as={Button}
+          rightIcon={<HiOutlineChevronDown />}
+          size='sm'
+          bgColor='twitter.500'
+          color='white'>
+          {fileExt}
         </MenuButton>
         <MenuList p='3'>
-          <MenuItem onClick={() => setFileExt('png')}>PNG</MenuItem>
-          <MenuItem onClick={() => setFileExt('jpeg')}>JPEG</MenuItem>
-          <MenuItem onClick={() => setFileExt('webp')}>WEBP</MenuItem>
+          {extensions.map((ext) => (
+            <MenuItem key={ext} onClick={() => setFileExt(ext)}>
+              {ext.toUpperCase()}
+            </MenuItem>
+          ))}
         </MenuList>
       </Menu>
       <Button
-        onClick={() => {
-          qrCode.download({
-            // @ts-ignore
-            extension: fileExt,
-          });
-        }}
-        _hover={{
-          bgColor: 'white',
-          color: 'black',
-        }}
+        onClick={() => qrCode.current?.download({ extension: fileExt })}
+        _hover={{ bgColor: 'white', color: 'black' }}
         bgColor='black'
         color='white'
         border='1px'
